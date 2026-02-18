@@ -17,8 +17,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 /* ============================================================
  * 定数
  * ============================================================ */
-define( 'LAM_VERSION', '1.0.0' );
-define( 'LAM_TABLE',   'lab_achievements' );
+define( 'LAM_VERSION',      '1.0.0' );
+define( 'LAM_TABLE',        'lab_achievements' );
+define( 'LAM_GITHUB_OWNER', 'dbym4820' );
+define( 'LAM_GITHUB_REPO',  'wp_lab_achievement' );
+define( 'LAM_PLUGIN_SLUG',  'lab-achievements-manager' );
+define( 'LAM_PLUGIN_FILE',  __FILE__ );
 
 /**
  * 業績種別ラベル
@@ -1411,6 +1415,14 @@ function lam_admin_styles( $hook ) {
     </style>';
 }
 add_action( 'admin_head', 'lam_admin_styles' );
+
+/* ============================================================
+ * GitHub リリースベースの自動アップデーター（管理画面のみ）
+ * ============================================================ */
+if ( is_admin() ) {
+    require_once __DIR__ . '/includes/class-lam-github-updater.php';
+    new LAM_GitHub_Updater( LAM_PLUGIN_FILE, LAM_GITHUB_OWNER, LAM_GITHUB_REPO, LAM_PLUGIN_SLUG );
+}
 
 /* ============================================================
  * アンインストール用（deactivation ではテーブルは残す）

@@ -173,6 +173,38 @@ pub_year, pub_month, fiscal_year, is_awarded, award_name, awardee, doi, url, not
 - `fiscal_year` が空の場合，`pub_year` と `pub_month` から自動計算される
 - エクスポート CSV には `id` 列が含まれるが，インポート時は無視される
 
+## 自動アップデート
+
+GitHub Releases を利用した自動アップデートに対応している．WordPress 管理画面の「更新」やプラグイン一覧から，通常のプラグインと同様にワンクリックで更新できる．
+
+### 仕組み
+
+- GitHub API (`/repos/dbym4820/wp_lab_achievement/releases/latest`) で最新リリースを12時間ごとにチェック
+- リリースタグのバージョンがインストール済みバージョンより新しい場合，WordPress に更新通知が表示される
+- アップデーターは管理画面でのみ読み込まれる（フロントエンドには影響なし）
+
+### 新バージョンのリリース手順
+
+1. `lab-achievements-manager.php` の **2箇所** のバージョンを更新する
+   - `LAM_VERSION` 定数（例: `'1.1.0'`）
+   - プラグインヘッダーの `Version:` 行（例: `Version: 1.1.0`）
+2. 変更をコミット & プッシュ
+3. GitHub で **Release** を作成し，タグを付ける（例: `v1.1.0`）
+   - タグは `v` + セマンティックバージョニング形式（`v1.0.0`, `v1.1.0`, `v2.0.0` 等）
+   - Release の本文に変更内容を記載すると，WordPress の「詳細を表示」に changelog として表示される
+4. WordPress 管理画面 > 更新 で自動検知される
+
+### 設定の変更
+
+GitHub リポジトリの情報は `lab-achievements-manager.php` 冒頭の定数で管理される：
+
+```php
+define( 'LAM_GITHUB_OWNER', 'dbym4820' );        // GitHub オーナー名
+define( 'LAM_GITHUB_REPO',  'wp_lab_achievement' ); // GitHub リポジトリ名
+```
+
+リポジトリを移行した場合はこれらを変更する．
+
 ## 動作要件
 
 - WordPress 5.0 以上
