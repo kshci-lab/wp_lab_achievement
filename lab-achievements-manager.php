@@ -3,7 +3,7 @@
  * Plugin Name: Lab Achievements Manager
  * Plugin URI:  https://kshci-lab.net/
  * Description: 研究室の業績（論文・発表）をカスタムDBテーブルで管理し，年度・種別フィルタ付きで表示するプラグイン
- * Version:     1.0.0
+ * Version:     1.1.0
  * Author:      KSHCI Lab
  * Author URI:  https://kshci-lab.net/
  * License:     GPL-2.0+
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /* ============================================================
  * 定数
  * ============================================================ */
-define( 'LAM_VERSION',      '1.0.0' );
+define( 'LAM_VERSION',      '1.1.0' );
 define( 'LAM_TABLE',        'lab_achievements' );
 define( 'LAM_GITHUB_OWNER', 'dbym4820' );
 define( 'LAM_GITHUB_REPO',  'wp_lab_achievement' );
@@ -875,13 +875,13 @@ function lam_shortcode( $atts ) {
             }
         }
         echo '</select>';
+        echo '<label class="lab-ach-flat-filter"><input type="checkbox" id="lab-ach-flat-filter" checked /> 年度区切りなし</label>';
         echo '<label class="lab-ach-award-filter"><input type="checkbox" id="lab-ach-award-filter" /> 受賞のみ</label>';
-        echo '<label class="lab-ach-flat-filter"><input type="checkbox" id="lab-ach-flat-filter" /> 年度区切りなし</label>';
         echo '</div>';
     }
 
     // 年度ページ内リンク
-    echo '<div class="lab-achievements-year-nav">';
+    echo '<div class="lab-achievements-year-nav lam-hidden">';
     foreach ( array_keys( $years_avail ) as $y ) {
         echo '<a href="#lab-ach-year-' . esc_attr( $y ) . '" class="lab-achievements-year-nav-link">' . esc_html( $y ) . '</a>';
     }
@@ -889,7 +889,7 @@ function lam_shortcode( $atts ) {
 
     // グループ表示
     foreach ( $grouped as $fy => $by_type ) {
-        echo '<div class="lab-achievements-year-group" data-year="' . esc_attr( $fy ) . '">';
+        echo '<div class="lab-achievements-year-group lam-hidden" data-year="' . esc_attr( $fy ) . '">';
         echo '<details class="lab-achievements-year-details" id="lab-ach-year-' . esc_attr( $fy ) . '" open>';
         echo '<summary class="lab-achievements-year-heading">' . esc_html( $fy ) . '年度</summary>';
 
@@ -924,7 +924,7 @@ function lam_shortcode( $atts ) {
         $flat_grouped[ $it->achievement_type ][] = $it;
     }
 
-    echo '<div class="lab-achievements-flat-view lam-hidden">';
+    echo '<div class="lab-achievements-flat-view">';
     foreach ( $type_order as $tk ) {
         if ( ! isset( $flat_grouped[ $tk ] ) ) {
             continue;
@@ -1390,13 +1390,18 @@ details[open] > .lab-achievements-year-heading::before {
     }
 
     // --- URL クエリパラメタとの同期 ---
-    // 対応パラメタ: lam_year, lam_type, lam_awarded (1), lam_flat (1)
+    // 対応パラメタ: lam_year, lam_type, lam_awarded (1), lam_flat (0 で年度区切りあり)
+    // デフォルトは年度区切りなし（lam_flat=1 相当）
     function applyParamsFromUrl(){
         var params;
         try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
         var v;
         if (yearSel && (v = params.get("lam_year")) !== null) {
             yearSel.value = v;
+            // 年度指定があれば年度区切りありに切り替える（lam_flat の明示指定が優先）
+            if (flatChk && yearSel.value !== "" && params.get("lam_flat") === null) {
+                flatChk.checked = false;
+            }
         }
         if (typeSel && (v = params.get("lam_type")) !== null) {
             typeSel.value = v;
@@ -1405,7 +1410,7 @@ details[open] > .lab-achievements-year-heading::before {
             awardChk.checked = (v === "1" || v === "true");
         }
         if (flatChk && (v = params.get("lam_flat")) !== null) {
-            flatChk.checked = (v === "1" || v === "true");
+            flatChk.checked = !(v === "0" || v === "false");
         }
     }
 
@@ -1420,7 +1425,7 @@ details[open] > .lab-achievements-year-heading::before {
         if (fy && !isFlat) { params.set("lam_year", fy); } else { params.delete("lam_year"); }
         if (ft)     { params.set("lam_type", ft); }   else { params.delete("lam_type"); }
         if (fa)     { params.set("lam_awarded", "1"); } else { params.delete("lam_awarded"); }
-        if (isFlat) { params.set("lam_flat", "1"); }  else { params.delete("lam_flat"); }
+        if (isFlat) { params.delete("lam_flat"); }    else { params.set("lam_flat", "0"); }
         var qs = params.toString();
         var url = window.location.pathname + (qs ? "?" + qs : "") + window.location.hash;
         window.history.replaceState(null, "", url);

@@ -40,7 +40,7 @@
 - **年度フィルタ**: プルダウンで年度を選択して絞り込み
 - **種別フィルタ**: プルダウンで業績種別を選択して絞り込み
 - **受賞のみ表示**: チェックボックスで受賞業績だけに絞り込み
-- **年度区切りなし表示**: チェックボックスで種別のみのフラットなグループ表示に切替
+- **年度区切りなし表示**: チェックボックスで種別のみのフラットなグループ表示に切替（デフォルトで ON．OFF にすると年度別グループ表示になる）
 - **年度ページ内リンク**: 年度ナビゲーションバーから各年度セクションへジャンプ
 - **折りたたみ**: 各年度セクションは `<details>` タグで開閉可能
 - **URL パラメタによるフィルタ指定**: ページ URL にクエリパラメタを付けると，読み込み時にフィルタ UI へ反映される．フィルタ UI を操作すると URL も自動的に書き換わる（`history.replaceState`）ので，表示中の状態をそのまま共有・ブックマークできる
@@ -52,9 +52,9 @@
 | `lam_year` | 年度（例: `2025`） | 年度フィルタ |
 | `lam_type` | 種別キー（例: `journal`） | 種別フィルタ |
 | `lam_awarded` | `1` | 受賞のみ表示 |
-| `lam_flat` | `1` | 年度区切りなし表示（指定時は `lam_year` は無視される） |
+| `lam_flat` | `0` | 年度区切りあり表示（デフォルトは年度区切りなし）．`lam_year` を指定した場合は自動的に年度区切りありになる |
 
-例: `https://example.com/achievements/?lam_type=journal&lam_awarded=1`，`https://example.com/achievements/?lam_flat=1`
+例: `https://example.com/achievements/?lam_type=journal&lam_awarded=1`，`https://example.com/achievements/?lam_flat=0`，`https://example.com/achievements/?lam_year=2025`
 
 `year` / `type` など WordPress が予約しているクエリ変数との衝突を避けるため，パラメタ名には `lam_` 接頭辞を付けている．フィルタ UI を `show_filter="false"` で非表示にしている場合，このパラメタは効かない．
 
