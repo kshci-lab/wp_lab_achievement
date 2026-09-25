@@ -101,16 +101,22 @@ function lam_achievement_types() {
 - `[lab_awards]` 用: `lam_awards_shortcode()` 関数内
 
 ```sql
+-- [lab_achievements]
 ORDER BY fiscal_year DESC,
          FIELD(achievement_type,'journal','letter','review','book','international','sig','others','misc'),
-         pub_month ASC, sort_order DESC
+         sort_order DESC, pub_year DESC, pub_month DESC
+
+-- [lab_awards]
+ORDER BY fiscal_year DESC,
+         FIELD(achievement_type,'journal','letter','review','book','international','sig','others','misc'),
+         pub_month DESC, sort_order ASC
 ```
 
 `FIELD()` の引数順を変えると，データベースからの取得順が変わる．
 
 ### 各業績のソート順（sort_order フィールド）
 
-同一年度・同一種別内での細かい並び替えには `sort_order` フィールドを使う．管理画面の「表示順」で設定する．`[lab_achievements]` では `sort_order DESC`（大きい値が上），`[lab_awards]` では `sort_order ASC`（小さい値が上）で並ぶ．
+同一年度・同一種別内での細かい並び替えには `sort_order` フィールドを使う．管理画面の「表示順」で設定する．`[lab_achievements]` では `sort_order DESC`（大きい値が上）を最優先とし，同順位の中では日付の降順（`pub_year DESC, pub_month DESC`，新しいものが上）で並ぶ．`[lab_awards]` では月の降順の後に `sort_order ASC`（小さい値が上）で並ぶ．
 
 ### 年度の計算ルール
 

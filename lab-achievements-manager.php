@@ -825,7 +825,7 @@ function lam_shortcode( $atts ) {
     }
 
     $where_sql = implode( ' AND ', $where );
-    $sql       = "SELECT * FROM {$table} WHERE {$where_sql} ORDER BY fiscal_year DESC, FIELD(achievement_type,'journal','letter','review','book','international','sig','others','misc'), pub_month ASC, sort_order DESC";
+    $sql       = "SELECT * FROM {$table} WHERE {$where_sql} ORDER BY fiscal_year DESC, FIELD(achievement_type,'journal','letter','review','book','international','sig','others','misc'), sort_order DESC, pub_year DESC, pub_month DESC";
 
     $items = $vals
         ? $wpdb->get_results( $wpdb->prepare( $sql, $vals ) )
