@@ -1389,10 +1389,56 @@ details[open] > .lab-achievements-year-heading::before {
         }
     }
 
-    if (yearSel)  yearSel.addEventListener("change", doFilter);
-    if (typeSel)  typeSel.addEventListener("change", doFilter);
-    if (awardChk) awardChk.addEventListener("change", doFilter);
-    if (flatChk)  flatChk.addEventListener("change", doFilter);
+    // --- URL クエリパラメタとの同期 ---
+    // 対応パラメタ: lam_year, lam_type, lam_awarded (1), lam_flat (1)
+    function applyParamsFromUrl(){
+        var params;
+        try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+        var v;
+        if (yearSel && (v = params.get("lam_year")) !== null) {
+            yearSel.value = v;
+        }
+        if (typeSel && (v = params.get("lam_type")) !== null) {
+            typeSel.value = v;
+        }
+        if (awardChk && (v = params.get("lam_awarded")) !== null) {
+            awardChk.checked = (v === "1" || v === "true");
+        }
+        if (flatChk && (v = params.get("lam_flat")) !== null) {
+            flatChk.checked = (v === "1" || v === "true");
+        }
+    }
+
+    function syncUrl(){
+        if (!window.history || !window.history.replaceState) return;
+        var params;
+        try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+        var fy = yearSel ? yearSel.value : "";
+        var ft = typeSel ? typeSel.value : "";
+        var fa = awardChk ? awardChk.checked : false;
+        var isFlat = flatChk ? flatChk.checked : false;
+        if (fy && !isFlat) { params.set("lam_year", fy); } else { params.delete("lam_year"); }
+        if (ft)     { params.set("lam_type", ft); }   else { params.delete("lam_type"); }
+        if (fa)     { params.set("lam_awarded", "1"); } else { params.delete("lam_awarded"); }
+        if (isFlat) { params.set("lam_flat", "1"); }  else { params.delete("lam_flat"); }
+        var qs = params.toString();
+        var url = window.location.pathname + (qs ? "?" + qs : "") + window.location.hash;
+        window.history.replaceState(null, "", url);
+    }
+
+    function onChange(){
+        doFilter();
+        syncUrl();
+    }
+
+    if (yearSel)  yearSel.addEventListener("change", onChange);
+    if (typeSel)  typeSel.addEventListener("change", onChange);
+    if (awardChk) awardChk.addEventListener("change", onChange);
+    if (flatChk)  flatChk.addEventListener("change", onChange);
+
+    // 初期表示: URL パラメタを UI に反映してフィルタ適用
+    applyParamsFromUrl();
+    doFilter();
 })();
     ' );
 }
