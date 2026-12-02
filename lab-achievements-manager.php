@@ -3,7 +3,7 @@
  * Plugin Name: Lab Achievements Manager
  * Plugin URI:  https://kshci-lab.net/
  * Description: 研究室の業績（論文・発表）をカスタムDBテーブルで管理し，年度・種別フィルタ付きで表示するプラグイン
- * Version:     1.2.3
+ * Version:     1.2.4
  * Author:      KSHCI Lab
  * Author URI:  https://kshci-lab.net/
  * License:     GPL-2.0+
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /* ============================================================
  * 定数
  * ============================================================ */
-define( 'LAM_VERSION',      '1.2.3' );
+define( 'LAM_VERSION',      '1.2.4' );
 define( 'LAM_TABLE',        'lab_achievements' );
 define( 'LAM_GITHUB_OWNER', 'kshci-lab' );
 define( 'LAM_GITHUB_REPO',  'wp_lab_achievement' );
@@ -376,11 +376,11 @@ class Lab_Achievements_List_Table extends WP_List_Table {
         $where_sql = implode( ' AND ', $where );
 
         // ソート
-        // 既定は年月の新しい順．どの列で並べても，同じ値の中は年月の新しい順にする
+        // 既定は年度の新しい順，同じ年度の中は年月の新しい順．どの列で並べても，同じ値の中は年月の新しい順にする
         $allowed_order = array( 'title', 'achievement_type', 'pub_date', 'fiscal_year', 'sort_order' );
         $orderby = ( ! empty( $_REQUEST['orderby'] ) && in_array( $_REQUEST['orderby'], $allowed_order, true ) )
             ? $_REQUEST['orderby']
-            : 'pub_date';
+            : 'fiscal_year';
         $order = ( ! empty( $_REQUEST['order'] ) && in_array( strtoupper( $_REQUEST['order'] ), array( 'ASC', 'DESC' ), true ) )
             ? strtoupper( $_REQUEST['order'] )
             : 'DESC';
