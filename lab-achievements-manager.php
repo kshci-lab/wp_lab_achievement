@@ -3,7 +3,7 @@
  * Plugin Name: Lab Achievements Manager
  * Plugin URI:  https://kshci-lab.net/
  * Description: 研究室の業績（論文・発表）をカスタムDBテーブルで管理し，年度・種別フィルタ付きで表示するプラグイン
- * Version:     1.2.0
+ * Version:     1.2.1
  * Author:      KSHCI Lab
  * Author URI:  https://kshci-lab.net/
  * License:     GPL-2.0+
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /* ============================================================
  * 定数
  * ============================================================ */
-define( 'LAM_VERSION',      '1.2.0' );
+define( 'LAM_VERSION',      '1.2.1' );
 define( 'LAM_TABLE',        'lab_achievements' );
 define( 'LAM_GITHUB_OWNER', 'dbym4820' );
 define( 'LAM_GITHUB_REPO',  'wp_lab_achievement' );
@@ -865,7 +865,7 @@ function lam_shortcode( $atts ) {
     lam_type_where( $atts['type'], $merge_letter, $where, $vals );
 
     $where_sql = implode( ' AND ', $where );
-    $sql       = "SELECT * FROM {$table} WHERE {$where_sql} ORDER BY fiscal_year DESC, " . lam_type_order_sql( $merge_letter ) . ", sort_order DESC, pub_year DESC, pub_month DESC";
+    $sql       = "SELECT * FROM {$table} WHERE {$where_sql} ORDER BY fiscal_year DESC, " . lam_type_order_sql( $merge_letter ) . ", pub_year DESC, pub_month DESC, sort_order DESC, id DESC";
 
     $items = $vals
         ? $wpdb->get_results( $wpdb->prepare( $sql, $vals ) )
