@@ -3,7 +3,7 @@
  * Plugin Name: Lab Achievements Manager
  * Plugin URI:  https://kshci-lab.net/
  * Description: 研究室の業績（論文・発表）をカスタムDBテーブルで管理し，年度・種別フィルタ付きで表示するプラグイン
- * Version:     1.1.0
+ * Version:     1.2.0
  * Author:      KSHCI Lab
  * Author URI:  https://kshci-lab.net/
  * License:     GPL-2.0+
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /* ============================================================
  * 定数
  * ============================================================ */
-define( 'LAM_VERSION',      '1.1.0' );
+define( 'LAM_VERSION',      '1.2.0' );
 define( 'LAM_TABLE',        'lab_achievements' );
 define( 'LAM_GITHUB_OWNER', 'dbym4820' );
 define( 'LAM_GITHUB_REPO',  'wp_lab_achievement' );
@@ -49,6 +49,46 @@ function lam_type_label_to_key() {
         $map[ $label ] = $key;
     }
     return $map;
+}
+
+/**
+ * ショートコードの separate_letter 属性を解釈する．
+ * 既定（空・false）はレター論文を学術論文に含めて表示する．
+ */
+function lam_merge_letter( $separate_letter ) {
+    return ! in_array( strtolower( trim( (string) $separate_letter ) ), array( 'true', '1', 'yes' ), true );
+}
+
+/**
+ * 表示上の種別キー（データの achievement_type は変えない）
+ */
+function lam_display_type( $type, $merge_letter ) {
+    return ( $merge_letter && 'letter' === $type ) ? 'journal' : $type;
+}
+
+/**
+ * type 属性の WHERE 句を組み立てる．
+ * レターを含める表示で type="journal" のときはレター論文も対象にする．
+ */
+function lam_type_where( $type, $merge_letter, &$where, &$vals ) {
+    $type = sanitize_text_field( $type );
+    if ( '' === $type ) {
+        return;
+    }
+    if ( $merge_letter && 'journal' === $type ) {
+        $where[] = "achievement_type IN ('journal','letter')";
+        return;
+    }
+    $where[] = 'achievement_type = %s';
+    $vals[]  = $type;
+}
+
+/**
+ * 並び順の種別部分（レターを含める表示ではレターを学術論文と同じ順位にする）
+ */
+function lam_type_order_sql( $merge_letter ) {
+    $col = $merge_letter ? "IF(achievement_type='letter','journal',achievement_type)" : 'achievement_type';
+    return "FIELD({$col},'journal','letter','review','book','international','sig','others','misc')";
 }
 
 /* ============================================================
@@ -808,9 +848,12 @@ function lam_shortcode( $atts ) {
 
     $atts = shortcode_atts( array(
         'year'        => '',
-        'type'        => '',
-        'show_filter' => 'true',
+        'type'            => '',
+        'show_filter'     => 'true',
+        'separate_letter' => 'false',
     ), $atts, 'lab_achievements' );
+
+    $merge_letter = lam_merge_letter( $atts['separate_letter'] );
 
     $where = array( '1=1' );
     $vals  = array();
@@ -819,13 +862,10 @@ function lam_shortcode( $atts ) {
         $where[] = 'fiscal_year = %d';
         $vals[]  = intval( $atts['year'] );
     }
-    if ( $atts['type'] ) {
-        $where[] = 'achievement_type = %s';
-        $vals[]  = sanitize_text_field( $atts['type'] );
-    }
+    lam_type_where( $atts['type'], $merge_letter, $where, $vals );
 
     $where_sql = implode( ' AND ', $where );
-    $sql       = "SELECT * FROM {$table} WHERE {$where_sql} ORDER BY fiscal_year DESC, FIELD(achievement_type,'journal','letter','review','book','international','sig','others','misc'), sort_order DESC, pub_year DESC, pub_month DESC";
+    $sql       = "SELECT * FROM {$table} WHERE {$where_sql} ORDER BY fiscal_year DESC, " . lam_type_order_sql( $merge_letter ) . ", sort_order DESC, pub_year DESC, pub_month DESC";
 
     $items = $vals
         ? $wpdb->get_results( $wpdb->prepare( $sql, $vals ) )
@@ -840,7 +880,7 @@ function lam_shortcode( $atts ) {
     $types_avail = array();
     foreach ( $items as $it ) {
         $years_avail[ $it->fiscal_year ] = true;
-        $types_avail[ $it->achievement_type ] = true;
+        $types_avail[ lam_display_type( $it->achievement_type, $merge_letter ) ] = true;
     }
     krsort( $years_avail );
 
@@ -850,7 +890,7 @@ function lam_shortcode( $atts ) {
     // 年度→種別→アイテムにグループ化
     $grouped = array();
     foreach ( $items as $it ) {
-        $grouped[ $it->fiscal_year ][ $it->achievement_type ][] = $it;
+        $grouped[ $it->fiscal_year ][ lam_display_type( $it->achievement_type, $merge_letter ) ][] = $it;
     }
 
     ob_start();
@@ -921,7 +961,7 @@ function lam_shortcode( $atts ) {
     // フラット表示（年度区切りなし）：種別のみでグループ化
     $flat_grouped = array();
     foreach ( $items as $it ) {
-        $flat_grouped[ $it->achievement_type ][] = $it;
+        $flat_grouped[ lam_display_type( $it->achievement_type, $merge_letter ) ][] = $it;
     }
 
     echo '<div class="lab-achievements-flat-view">';
@@ -961,9 +1001,12 @@ function lam_awards_shortcode( $atts ) {
     $table = $wpdb->prefix . LAM_TABLE;
 
     $atts = shortcode_atts( array(
-        'year' => '',
-        'type' => '',
+        'year'            => '',
+        'type'            => '',
+        'separate_letter' => 'false',
     ), $atts, 'lab_awards' );
+
+    $merge_letter = lam_merge_letter( $atts['separate_letter'] );
 
     $where = array( 'is_awarded = 1' );
     $vals  = array();
@@ -972,13 +1015,10 @@ function lam_awards_shortcode( $atts ) {
         $where[] = 'fiscal_year = %d';
         $vals[]  = intval( $atts['year'] );
     }
-    if ( $atts['type'] ) {
-        $where[] = 'achievement_type = %s';
-        $vals[]  = sanitize_text_field( $atts['type'] );
-    }
+    lam_type_where( $atts['type'], $merge_letter, $where, $vals );
 
     $where_sql = implode( ' AND ', $where );
-    $sql       = "SELECT * FROM {$table} WHERE {$where_sql} ORDER BY fiscal_year DESC, FIELD(achievement_type,'journal','letter','review','book','international','sig','others','misc'), pub_month DESC, sort_order ASC";
+    $sql       = "SELECT * FROM {$table} WHERE {$where_sql} ORDER BY fiscal_year DESC, " . lam_type_order_sql( $merge_letter ) . ", pub_month DESC, sort_order ASC";
 
     $items = $vals
         ? $wpdb->get_results( $wpdb->prepare( $sql, $vals ) )

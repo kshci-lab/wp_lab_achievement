@@ -25,15 +25,21 @@
 | 属性 | デフォルト | 説明 |
 |------|-----------|------|
 | `year` | （空） | 特定年度のみ表示（例: `year="2025"`） |
-| `type` | （空） | 特定の業績種別のみ表示（例: `type="journal"`） |
+| `type` | （空） | 特定の業績種別のみ表示（例: `type="journal"`）．レターを学術論文に含める既定の表示では，`type="journal"` でレター論文も表示される |
 | `show_filter` | `true` | フィルタ UI の表示/非表示（`"true"` / `"false"`） |
+| `separate_letter` | `false` | レター論文を学術論文と別の見出しにするか．既定（`false`）ではレター論文を「学術論文」の見出しの中に並べ，種別フィルタの選択肢にも「レター論文」を出さない．`"true"` で従来どおり「レター論文」の見出しを分ける |
+
+レター論文のデータ（業績種別 `letter`）は表示のために書き換えない．管理画面・CSV では引き続き「レター論文」として扱われる．
+
+例: `[lab_achievements]`（レターを学術論文に含める），`[lab_achievements separate_letter="true"]`（レターを分ける）
 
 #### `[lab_awards]` の属性
 
 | 属性 | デフォルト | 説明 |
 |------|-----------|------|
 | `year` | （空） | 特定年度のみ表示 |
-| `type` | （空） | 特定の業績種別のみ表示 |
+| `type` | （空） | 特定の業績種別のみ表示．既定では `type="journal"` でレター論文も対象になる |
+| `separate_letter` | `false` | `"true"` にすると `type="journal"` でレター論文を含めない |
 
 ### フロントエンドのインタラクティブ機能
 
@@ -50,7 +56,7 @@
 | パラメタ | 値 | 説明 |
 |---------|-----|------|
 | `lam_year` | 年度（例: `2025`） | 年度フィルタ |
-| `lam_type` | 種別キー（例: `journal`） | 種別フィルタ |
+| `lam_type` | 種別キー（例: `journal`） | 種別フィルタ．`separate_letter` が既定のときは `journal` でレター論文も表示され，`letter` は使えない |
 | `lam_awarded` | `1` | 受賞のみ表示 |
 | `lam_flat` | `0` | 年度区切りあり表示（デフォルトは年度区切りなし）．`lam_year` を指定した場合は自動的に年度区切りありになる |
 
@@ -108,21 +114,18 @@ function lam_achievement_types() {
 
 #### 2. SQL の `FIELD()` 句
 
-ショートコード内の SQL クエリにある `FIELD(achievement_type, ...)` の引数順を，`lam_achievement_types()` と同じ順序に揃える．
-該当箇所はファイル内に 2箇所ある．
-
-- `[lab_achievements]` 用: `lam_shortcode()` 関数内
-- `[lab_awards]` 用: `lam_awards_shortcode()` 関数内
+両ショートコードの並び順の種別部分は `lam_type_order_sql()` 関数（1 箇所）で組み立てている．その中の `FIELD(...)` の引数順を，`lam_achievement_types()` と同じ順序に揃える．
+レターを学術論文に含める表示（`separate_letter` が既定）では，`IF(achievement_type='letter','journal',achievement_type)` によりレター論文を学術論文と同じ順位として並べる．
 
 ```sql
 -- [lab_achievements]
 ORDER BY fiscal_year DESC,
-         FIELD(achievement_type,'journal','letter','review','book','international','sig','others','misc'),
+         FIELD(<種別>,'journal','letter','review','book','international','sig','others','misc'),
          sort_order DESC, pub_year DESC, pub_month DESC
 
 -- [lab_awards]
 ORDER BY fiscal_year DESC,
-         FIELD(achievement_type,'journal','letter','review','book','international','sig','others','misc'),
+         FIELD(<種別>,'journal','letter','review','book','international','sig','others','misc'),
          pub_month DESC, sort_order ASC
 ```
 
