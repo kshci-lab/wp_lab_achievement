@@ -202,7 +202,7 @@ GitHub Releases を利用した自動アップデートに対応している．W
 
 ### 仕組み
 
-- GitHub API (`/repos/dbym4820/wp_lab_achievement/releases/latest`) で最新リリースを12時間ごとにチェック
+- GitHub API (`/repos/kshci-lab/wp_lab_achievement/releases/latest`) で最新リリースを12時間ごとにチェック
 - リリースタグのバージョンがインストール済みバージョンより新しい場合，WordPress に更新通知が表示される
 - アップデーターは管理画面でのみ読み込まれる（フロントエンドには影響なし）
 
@@ -222,7 +222,7 @@ GitHub Releases を利用した自動アップデートに対応している．W
 GitHub リポジトリの情報は `lab-achievements-manager.php` 冒頭の定数で管理される：
 
 ```php
-define( 'LAM_GITHUB_OWNER', 'dbym4820' );        // GitHub オーナー名
+define( 'LAM_GITHUB_OWNER', 'kshci-lab' );       // GitHub オーナー名
 define( 'LAM_GITHUB_REPO',  'wp_lab_achievement' ); // GitHub リポジトリ名
 ```
 

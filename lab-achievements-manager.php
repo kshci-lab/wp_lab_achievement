@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * ============================================================ */
 define( 'LAM_VERSION',      '1.2.2' );
 define( 'LAM_TABLE',        'lab_achievements' );
-define( 'LAM_GITHUB_OWNER', 'dbym4820' );
+define( 'LAM_GITHUB_OWNER', 'kshci-lab' );
 define( 'LAM_GITHUB_REPO',  'wp_lab_achievement' );
 define( 'LAM_PLUGIN_SLUG',  'lab-achievements-manager' );
 define( 'LAM_PLUGIN_FILE',  __FILE__ );
