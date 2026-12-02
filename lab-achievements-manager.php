@@ -3,7 +3,7 @@
  * Plugin Name: Lab Achievements Manager
  * Plugin URI:  https://kshci-lab.net/
  * Description: 研究室の業績（論文・発表）をカスタムDBテーブルで管理し，年度・種別フィルタ付きで表示するプラグイン
- * Version:     1.2.2
+ * Version:     1.2.3
  * Author:      KSHCI Lab
  * Author URI:  https://kshci-lab.net/
  * License:     GPL-2.0+
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /* ============================================================
  * 定数
  * ============================================================ */
-define( 'LAM_VERSION',      '1.2.2' );
+define( 'LAM_VERSION',      '1.2.3' );
 define( 'LAM_TABLE',        'lab_achievements' );
 define( 'LAM_GITHUB_OWNER', 'kshci-lab' );
 define( 'LAM_GITHUB_REPO',  'wp_lab_achievement' );
@@ -284,6 +284,7 @@ class Lab_Achievements_List_Table extends WP_List_Table {
             'authors'          => '著者',
             'achievement_type' => '業績種別',
             'venue_display'    => '発表場所/誌名',
+            'pub_date'         => '年月',
             'fiscal_year'      => '年度',
             'is_awarded'       => '受賞',
             'sort_order'       => '表示順',
@@ -294,6 +295,7 @@ class Lab_Achievements_List_Table extends WP_List_Table {
         return array(
             'title'            => array( 'title', false ),
             'achievement_type' => array( 'achievement_type', false ),
+            'pub_date'         => array( 'pub_date', true ),
             'fiscal_year'      => array( 'fiscal_year', true ),
             'sort_order'       => array( 'sort_order', false ),
         );
@@ -374,13 +376,18 @@ class Lab_Achievements_List_Table extends WP_List_Table {
         $where_sql = implode( ' AND ', $where );
 
         // ソート
-        $allowed_order = array( 'title', 'achievement_type', 'fiscal_year', 'sort_order' );
+        // 既定は年月の新しい順．どの列で並べても，同じ値の中は年月の新しい順にする
+        $allowed_order = array( 'title', 'achievement_type', 'pub_date', 'fiscal_year', 'sort_order' );
         $orderby = ( ! empty( $_REQUEST['orderby'] ) && in_array( $_REQUEST['orderby'], $allowed_order, true ) )
-            ? sanitize_sql_orderby( $_REQUEST['orderby'] )
-            : 'fiscal_year';
+            ? $_REQUEST['orderby']
+            : 'pub_date';
         $order = ( ! empty( $_REQUEST['order'] ) && in_array( strtoupper( $_REQUEST['order'] ), array( 'ASC', 'DESC' ), true ) )
             ? strtoupper( $_REQUEST['order'] )
             : 'DESC';
+
+        $order_sql = ( 'pub_date' === $orderby )
+            ? "pub_year {$order}, pub_month {$order}"
+            : "{$orderby} {$order}";
 
         // 件数
         $count_query = "SELECT COUNT(*) FROM {$table} WHERE {$where_sql}";
@@ -390,7 +397,7 @@ class Lab_Achievements_List_Table extends WP_List_Table {
 
         // データ取得
         $offset    = ( $current - 1 ) * $per_page;
-        $data_sql  = "SELECT * FROM {$table} WHERE {$where_sql} ORDER BY {$orderby} {$order}, sort_order ASC LIMIT %d OFFSET %d";
+        $data_sql  = "SELECT * FROM {$table} WHERE {$where_sql} ORDER BY {$order_sql}, pub_year DESC, pub_month DESC, sort_order DESC, id DESC LIMIT %d OFFSET %d";
         $all_vals  = array_merge( $vals, array( $per_page, $offset ) );
         $this->items = $wpdb->get_results( $wpdb->prepare( $data_sql, $all_vals ) );
 
@@ -435,6 +442,11 @@ class Lab_Achievements_List_Table extends WP_List_Table {
                 return isset( $types[ $item->achievement_type ] ) ? esc_html( $types[ $item->achievement_type ] ) : esc_html( $item->achievement_type );
             case 'venue_display':
                 return esc_html( $item->journal_name ?: $item->venue );
+            case 'pub_date':
+                if ( empty( $item->pub_year ) ) {
+                    return '';
+                }
+                return esc_html( $item->pub_year . ( ! empty( $item->pub_month ) ? '/' . $item->pub_month : '' ) );
             case 'fiscal_year':
                 return esc_html( $item->fiscal_year . '年度' );
             case 'is_awarded':
@@ -1502,6 +1514,7 @@ function lam_admin_styles( $hook ) {
     .wp-list-table .column-is_awarded { width: 50px; text-align: center; }
     .wp-list-table .column-sort_order { width: 70px; }
     .wp-list-table .column-fiscal_year { width: 90px; }
+    .wp-list-table .column-pub_date { width: 80px; white-space: nowrap; }
     .wp-list-table .column-achievement_type { width: 170px; }
     </style>';
 }
